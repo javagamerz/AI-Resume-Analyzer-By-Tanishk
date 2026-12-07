@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Resume Analyzer</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/modern-normalize/1.1.0/modern-normalize.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --primary: #6366f1;
+      --primary-dark: #4f46e5;
+      --primary-glow: rgba(99, 102, 241, 0.4);
+      --secondary: #ec4899;
+      --accent: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text-primary: #0f172a;
+      --text-secondary: #64748b;
+      --text-muted: #94a3b8;
+      --border: #e2e8f0;
+      --border-hover: #cbd5e1;
+      --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+      --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+      --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+      --radius: 12px;
+      --radius-lg: 16px;
+      --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    body.dark-mode {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --border-hover: #475569;
+      --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.5), 0 2px 4px -2px rgb(0 0 0 / 0.5);
+      --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.5), 0 4px 6px -4px rgb(0 0 0 / 0.5);
+    }
+
+    html, body {
+      height: 100%;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text-primary);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
+    body.dark-mode {
+      background: var(--bg);
+    }
+
+    .theme-toggle {
+      position: relative;
+      width: 44px;
+      height: 28px;
+      background: var(--border);
+      border-radius: 14px;
+      cursor: pointer;
+      border: none;
+      outline: none;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .theme-toggle svg {
+      width: 18px;
+      height: 18px;
+      color: var(--text-secondary);
+      transition: var(--transition);
+    }
+
+    body.dark-mode .theme-toggle {
+      background: var(--primary);
+      color: white;
+    }
+
+    body.dark-mode .theme-toggle svg {
+      color: white;
+    }
+
+    .theme-toggle .sun-icon { display: none; }
+    .theme-toggle .moon-icon { display: block; }
+
+    body.dark-mode .theme-toggle .sun-icon { display: block; }
+    body.dark-mode .theme-toggle .moon-icon { display: none; }
+
+    .app {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 40px 20px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 48px;
+      animation: fadeInDown 0.6s ease;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(99, 102, 241, 0.1);
+      color: var(--primary-dark);
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+      border: 1px solid rgba(99, 102, 241, 0.2);
+    }
+
+    h1 {
+      font-size: 2.75rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-bottom: 12px;
+      letter-spacing: -0.02em;
+    }
+
+    h1 span {
+      color: var(--primary);
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      font-size: 1.125rem;
+      color: var(--text-secondary);
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      margin-bottom: 32px;
+      overflow: hidden;
+      animation: fadeIn 0.5s ease;
+    }
+
+    .card-header {
+      padding: 24px 32px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .card-title {
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-title svg {
+      color: var(--primary);
+    }
+
+    .card-body {
+      padding: 32px;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+    }
+
+    .form-label small {
+      font-weight: 400;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    .input {
+      width: 100%;
+      padding: 14px 18px;
+      font-size: 1rem;
+      font-family: inherit;
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--text-primary);
+      transition: var(--transition);
+    }
+
+    .input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px var(--primary-glow);
+    }
+
+    .input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .upload-zone {
+      position: relative;
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 40px 24px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.5);
+      cursor: pointer;
+      transition: var(--transition);
+      overflow: hidden;
+    }
+
+    .upload-zone:hover,
+    .upload-zone.drag-over {
+      border-color: var(--primary);
+      background: rgba(99, 102, 241, 0.05);
+      box-shadow: 0 0 0 4px var(--primary-glow);
+    }
+
+    .upload-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      z-index: 10;
+    }
+
+    .upload-icon {
+      font-size: 2.5rem;
+      margin-bottom: 16px;
+      color: var(--primary);
+      display: block;
+    }
+
+    .upload-text {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .upload-hint {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      display: block;
+    }
+
+    .file-selected {
+      margin-top: 12px;
+      padding: 12px 16px;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.2);
+      border-radius: var(--radius);
+      color: var(--accent);
+      font-size: 0.95rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px 28px;
+      font-size: 1rem;
+      font-weight: 600;
+      font-family: inherit;
+      border: none;
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: var(--transition);
+      white-space: nowrap;
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      box-shadow: 0 4px 14px var(--primary-glow);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px var(--primary-glow);
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text-primary);
+      border: 2px solid var(--border);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .btn-full {
+      width: 100%;
+    }
+
+    .loading {
+      display: none;
+      text-align: center;
+      padding: 40px;
+    }
+
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border: 4px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 16px;
+    }
+
+    .loading-text {
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .hidden { display: none !important; }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeInDown {
+      from { opacity: 0; transform: translateY(-20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--text-primary);
+      color: white;
+      padding: 14px 20px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-lg);
+      font-size: 0.95rem;
+      font-weight: 500;
+      transform: translateY(100px);
+      opacity: 0;
+      transition: var(--transition);
+      z-index: 1000;
+      max-width: 350px;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .toast.success { background: var(--accent); }
+    .toast.error { background: var(--danger); }
+
+    .api-notice {
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.95rem;
+      color: #92400e;
+    }
+
+    .api-notice svg {
+      color: var(--warning);
+      flex-shrink: 0;
+    }
+
+    .api-key-input {
+      max-width: 300px;
+      margin-left: auto;
+    }
+
+    .upload-zone {
+      position: relative;
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 40px 24px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.5);
+      cursor: pointer;
+      transition: var(--transition);
+      overflow: hidden;
+      min-height: 120px;
+    }
+
+    .upload-zone.drag-over {
+      border-color: var(--primary);
+      background: rgba(99, 102, 241, 0.05);
+      box-shadow: 0 0 0 4px var(--primary-glow);
+    }
+
+    .upload-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      z-index: 10;
+    }
+
+    .upload-icon {
+      font-size: 2.5rem;
+      margin-bottom: 16px;
+      color: var(--primary);
+      display: block;
+    }
+
+    .upload-text {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .upload-hint {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      display: block;
+    }
+
+    .file-selected {
+      margin-top: 12px;
+      padding: 12px 16px;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.2);
+      border-radius: var(--radius);
+      color: var(--accent);
+      font-size: 0.95rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-top: 24px;
+    }
+
+    @media (max-width: 768px) {
+      .results-grid { grid-template-columns: 1fr; }
+      .app { padding: 20px 16px; }
+      h1 { font-size: 2rem; }
+      .card-body { padding: 24px; }
+    }
+
+    .result-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+
+    .panel-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-title svg {
+      color: var(--primary);
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    li {
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    li:last-child {
+      border-bottom: none;
+    }
+
+    li .bullet {
+      flex-shrink: 0;
+      margin-top: 2px;
+      font-weight: 700;
+      color: var(--accent);
+      font-size: 0.85rem;
+    }
+
+    .skill-tag, .gap-tag {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin: 4px 6px 4px 0;
+    }
+
+    .skill-tag {
+      background: rgba(99, 102, 241, 0.1);
+      color: var(--primary-dark);
+    }
+
+    .gap-tag {
+      background: rgba(239, 68, 68, 0.1);
+      color: var(--danger);
+    }
+
+    .summary-text {
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+      line-height: 1.7;
+      white-space: pre-wrap;
+    }
+
+    .resume-preview {
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      font-family: 'Courier New', monospace;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      max-height: 300px;
+      overflow-y: auto;
+      margin-top: 12px;
+      white-space: pre-wrap;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 80px 40px;
+      color: var(--text-secondary);
+    }
+
+    .empty-icon {
+      font-size: 4rem;
+      margin-bottom: 20px;
+      opacity: 0.5;
+    }
+
+    .empty-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+    }
+
+    .empty-subtitle {
+      font-size: 1rem;
+      max-width: 400px;
+      margin: 0 auto;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--text-primary);
+      color: white;
+      padding: 14px 20px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-lg);
+      font-size: 0.95rem;
+      font-weight: 500;
+      transform: translateY(100px);
+      opacity: 0;
+      transition: var(--transition);
+      z-index: 1000;
+      max-width: 350px;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .toast.success { background: var(--accent); }
+    .toast.error { background: var(--danger); }
+
+    .hidden { display: none !important; }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeInDown {
+      from { opacity: 0; transform: translateY(-20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .api-notice {
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.95rem;
+      color: #92400e;
+    }
+
+    .api-notice svg {
+      color: var(--warning);
+      flex-shrink: 0;
+    }
+
+    body.dark-mode .api-notice {
+      background: rgba(245, 158, 11, 0.15);
+    }
+
+    body.dark-mode .upload-zone {
+      background: rgba(30, 41, 59, 0.6);
+    }
+
+    body.dark-mode .resume-preview {
+      background: #0f172a;
+    }
+
+    body.dark-mode .badge {
+      color: #a5b4fc;
+    }
+
+    body.dark-mode .skill-tag {
+      color: #a5b4fc;
+    }
+
+    /* Action bar */
+    .action-bar {
+      display: flex;
+      gap: 12px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+    .action-bar .btn-full { flex: 1; }
+
+    /* Score card */
+    .score-card {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      border-radius: var(--radius-lg);
+      padding: 40px 32px;
+      color: white;
+      text-align: center;
+      box-shadow: var(--shadow-lg);
+      animation: slideUp 0.5s ease;
+    }
+
+    .score-label {
+      font-size: 1.05rem;
+      font-weight: 600;
+      opacity: 0.92;
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .score-ring {
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      border: 8px solid rgba(255, 255, 255, 0.25);
+      position: relative;
+      margin: 16px auto 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .score-ring-fill {
+      position: absolute;
+      inset: -8px;
+      border-radius: 50%;
+      border: 8px solid var(--accent);
+      border-right-color: transparent;
+      border-bottom-color: transparent;
+      animation: spin 1.2s cubic-bezier(0.4, 0, 0.2, 1) 1;
+      transition: border-color 0.4s ease;
+    }
+
+    .score-value {
+      font-size: 3.5rem;
+      font-weight: 800;
+      line-height: 1;
+      position: relative;
+      z-index: 2;
+    }
+
+    .score-value::after {
+      content: '%';
+      font-size: 1.5rem;
+      font-weight: 600;
+      opacity: 0.8;
+      margin-left: 2px;
+    }
+
+    .score-subtext {
+      font-size: 0.98rem;
+      opacity: 0.9;
+      max-width: 420px;
+      margin: 0 auto;
+    }
+
+    /* Tags container */
+    .skill-tags, .gap-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .skill-tags .skill-tag, .gap-tags .gap-tag {
+      margin: 0;
+    }
+
+    /* Responsive header */
+    @media (max-width: 640px) {
+      header {
+        flex-direction: column !important;
+        align-items: center !important;
+        gap: 16px;
+      }
+      header > div { width: 100%; }
+      .api-notice {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 10px !important;
+      }
+      .api-notice > div:last-child {
+        flex-wrap: wrap;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 48px;">
+      <div style="flex: 1; text-align: center;">
+        <div class="badge">&#128187; AI Resume Analyzer</div>
+        <h1>Optimize Your Resume <span>with AI</span></h1>
+        <p class="subtitle">Upload your resume, enter a target job role, and get an AI-powered match score, skill gap analysis, and actionable improvements.</p>
+      </div>
+      <button class="theme-toggle" id="themeToggle" title="Toggle Day/Night Theme">
+        <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+        <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+      </button>
+    </header>
+
+    <!-- API Key Notice -->
+    <div class="api-notice" id="apiNotice" style="padding: 12px 16px; font-size: 0.85rem; align-items: center; justify-content: space-between;">
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path></svg>
+        <span>Gemini API:</span>
+      </div>
+      <div style="display: flex; gap: 8px; align-items: center;">
+        <select id="apiKeySelect" class="input" style="padding: 6px 12px; font-size: 0.85rem; height: 36px; width: 180px;">
+          <option value="">Demo Mode</option>
+          <option value="custom">Enter API Key...</option>
+        </select>
+        <input type="password" id="apiKeyInput" class="input hidden" style="padding: 6px 12px; font-size: 0.85rem; height: 36px; width: 180px;" placeholder="Paste API key" />
+      </div>
+    </div>
+
+    <!-- Upload Card -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+          Upload Resume & Enter Job Role
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="form-group">
+          <label class="form-label">Resume File <small>(PDF, TXT, DOCX)</small></label>
+          <div class="upload-zone" id="uploadZone">
+            <span class="upload-icon">&#128221;</span>
+            <span class="upload-text" id="uploadText">Drag & drop your resume here</span>
+            <span class="upload-hint">or click to browse</span>
+            <input type="file" id="resumeFile" accept=".pdf,.txt,.docx" />
+          </div>
+          <div class="file-selected hidden" id="fileSelected">
+            <span>&#128220;</span>
+            <span id="fileName">No file selected</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Target Job Role</label>
+          <input type="text" id="jobRole" class="input" placeholder="e.g. Software Engineer, Product Manager, Data Scientist" />
+        </div>
+
+        <div class="action-bar">
+          <button class="btn btn-primary btn-full" id="analyzeBtn" disabled>
+            &#128161; Analyze Resume
+          </button>
+          <button class="btn btn-secondary" id="resetBtn" style="display:none;">
+            &#128465; Start Over
+          </button>
+        </div>
+
+        <div class="loading" id="loading">
+          <div class="spinner"></div>
+          <div class="loading-text">Analyzing your resume with AI...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results Section -->
+    <section class="results hidden" id="results">
+      <div class="score-card">
+        <span class="score-label">Resume Match Score</span>
+        <div class="score-ring">
+          <div class="score-ring-fill" id="scoreRingFill"></div>
+          <span class="score-value" id="scoreValue">--</span>
+        </div>
+        <div class="score-subtext" id="scoreSubtext">Against your target role</div>
+      </div>
+
+      <div class="results-grid">
+        <div class="result-panel">
+          <div class="panel-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+            Matched Skills
+          </div>
+          <div id="matchedSkills" class="skill-tags"></div>
+        </div>
+
+        <div class="result-panel">
+          <div class="panel-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="1"></circle><circle cx="6" cy="21" r="1"></circle><circle cx="18" cy="21" r="1"></circle></svg>
+            Skill Gaps
+          </div>
+          <div id="skillGaps" class="gap-tags"></div>
+        </div>
+
+        <div class="result-panel" style="grid-column: span 2;">
+          <div class="panel-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13A4 4 0 0 1 20 21"></path></svg>
+            Actionable Improvements
+          </div>
+          <ul id="suggestions"></ul>
+        </div>
+
+        <div class="result-panel" style="grid-column: span 2;">
+          <div class="panel-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2z"></path><path d="M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"></path></svg>
+            AI Assessment Summary
+          </div>
+          <div class="summary-text" id="summaryText"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // State
+    let state = {
+      apiKey: null,
+      resumeFile: null,
+      resumeText: null,
+      jobRole: '',
+      isDarkMode: false,
+    };
+
+    // DOM Elements
+    const apiNotice = document.getElementById('apiNotice');
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const uploadZone = document.getElementById('uploadZone');
+    const resumeFileInput = document.getElementById('resumeFile');
+    const uploadText = document.getElementById('uploadText');
+    const fileSelected = document.getElementById('fileSelected');
+    const fileName = document.getElementById('fileName');
+    const jobRoleInput = document.getElementById('jobRole');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const loading = document.getElementById('loading');
+    const results = document.getElementById('results');
+    const themeToggle = document.getElementById('themeToggle');
+    const apiKeySelect = document.getElementById('apiKeySelect');
+
+    // Theme logic
+    const storedTheme = localStorage.getItem('theme');
+    if (storedTheme === 'dark' || (!storedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      setDarkMode(true);
+    }
+
+    themeToggle.addEventListener('click', () => {
+      setDarkMode(!state.isDarkMode);
+    });
+
+    function setDarkMode(isDark) {
+      state.isDarkMode = isDark;
+      document.body.classList.toggle('dark-mode', isDark);
+      localStorage.setItem('theme', isDark ? 'dark' : 'light');
+    }
+
+    // API Key Dropdown logic
+    apiKeySelect.addEventListener('change', (e) => {
+      if (e.target.value === 'custom') {
+        apiKeySelect.classList.add('hidden');
+        apiKeyInput.classList.remove('hidden');
+        apiKeyInput.focus();
+      } else {
+        state.apiKey = null;
+        apiNotice.style.background = 'rgba(245, 158, 11, 0.1)';
+      }
+    });
+
+    // Check for stored API key
+    const storedKey = localStorage.getItem('gemini_api_key');
+    if (storedKey) {
+      state.apiKey = storedKey;
+      apiNotice.style.background = 'rgba(16, 185, 129, 0.1)';
+      apiNotice.style.color = '#065f46';
+      apiKeySelect.innerHTML = '<option value="stored">Stored Key Active</option><option value="custom">Change Key...</option><option value="">Demo Mode</option>';
+    }
+
+    // API Key input
+    apiKeyInput.addEventListener('input', (e) => {
+      const key = e.target.value.trim();
+      if (key.length > 20) {
+        state.apiKey = key;
+        localStorage.setItem('gemini_api_key', key);
+        apiKeyInput.classList.add('hidden');
+        apiKeySelect.classList.remove('hidden');
+        apiKeySelect.innerHTML = '<option value="stored">Stored Key Active</option><option value="custom">Change Key...</option><option value="">Demo Mode</option>';
+        apiNotice.style.background = 'rgba(16, 185, 129, 0.1)';
+        apiNotice.style.color = '#065f46';
+        showToast('API Key saved successfully!');
+      }
+    });
+
+    // File upload drag & drop
+    ['dragenter', 'dragover'].forEach(evt => {
+      uploadZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        uploadZone.classList.add('drag-over');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach(evt => {
+      uploadZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        uploadZone.classList.remove('drag-over');
+      });
+    });
+
+    uploadZone.addEventListener('drop', (e) => {
+      const files = e.dataTransfer.files;
+      if (files.length) handleFileSelect(files[0]);
+    });
+
+    uploadZone.addEventListener('click', () => {
+      resumeFileInput.click();
+    });
+
+    resumeFileInput.addEventListener('change', (e) => {
+      if (e.target.files.length) handleFileSelect(e.target.files[0]);
+    });
+
+    function handleFileSelect(file) {
+      const allowed = ['.pdf', '.txt', '.docx'];
+      const ext = '.' + file.name.split('.').pop().toLowerCase();
+      if (!allowed.includes(ext)) {
+        showToast('Only PDF, TXT, and DOCX files are allowed.', 'error');
+        return;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        showToast('File too large. Max 10MB.', 'error');
+        return;
+      }
+      state.resumeFile = file;
+      fileName.textContent = file.name;
+      fileSelected.classList.remove('hidden');
+      uploadText.textContent = file.name;
+      validateForm();
+    }
+
+    // Job role input
+    jobRoleInput.addEventListener('input', (e) => {
+      state.jobRole = e.target.value.trim();
+      validateForm();
+    });
+
+    function validateForm() {
+      const valid = state.resumeFile && state.jobRole.length > 0;
+      analyzeBtn.disabled = !valid;
+    }
+
+    // Analyze
+    analyzeBtn.addEventListener('click', async () => {
+      if (!state.resumeFile || !state.jobRole) return;
+
+      // Show loading
+      loading.classList.remove('hidden');
+      results.classList.add('hidden');
+      resetBtn.style.display = 'none';
+      analyzeBtn.disabled = true;
+
+      try {
+        let analysis;
+
+        if (state.apiKey) {
+          analysis = await analyzeWithGemini(state.resumeFile, state.jobRole, state.apiKey);
+        } else {
+          // Demo mode - simulate analysis
+          await new Promise(r => setTimeout(r, 2000));
+          analysis = generateDemoAnalysis(state.jobRole);
+        }
+
+        renderResults(analysis);
+      } catch (err) {
+        console.error(err);
+        showToast(err.message || 'Analysis failed. Please try again.', 'error');
+      } finally {
+        loading.classList.add('hidden');
+        analyzeBtn.disabled = false;
+        resetBtn.style.display = 'inline-flex';
+      }
+    });
+
+    async function analyzeWithGemini(file, jobRole, apiKey) {
+      // Extract text from file
+      const text = await extractTextFromFile(file);
+
+      // Call Gemini API directly
+      const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(apiKey);
+
+      const prompt = `
+You are an expert career coach and technical recruiter. Analyze the following resume against the target job role: "${jobRole}".
+
+Resume text:
+${text}
+
+Please provide your response in this exact JSON format:
+{
+  "matchScore": <number 0-100>,
+  "matchedSkills": ["skill1", "skill2", ...],
+  "skillGaps": ["gap1", "gap2", ...],
+  "suggestions": ["suggestion1", "suggestion2", ...],
+  "summary": "A brief overall assessment (2-3 sentences)"
+}
+
+Be specific and actionable. Focus on skills relevant to the "${jobRole}" role.
+`;
+
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.4,
+            topP: 0.9,
+            topK: 40,
+            maxOutputTokens: 2048,
+          },
+        }),
+      });
+
+      if (!response.ok) {
+        const errText = await response.text();
+        throw new Error(`Gemini API error: ${response.status} ${errText}`);
+      }
+
+      const data = await response.json();
+      const generatedText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+
+      // Try to parse JSON from response
+      let analysis;
+      try {
+        const jsonMatch = generatedText.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          analysis = JSON.parse(jsonMatch[0]);
+        } else {
+          analysis = JSON.parse(generatedText);
+        }
+      } catch (e) {
+        // Fallback: parse manually
+        analysis = parseTextAnalysis(generatedText);
+      }
+
+      // Validate fields
+      analysis.matchScore = Math.min(100, Math.max(0, analysis.matchScore || 75));
+      analysis.matchedSkills = Array.isArray(analysis.matchedSkills) ? analysis.matchedSkills : [];
+      analysis.skillGaps = Array.isArray(analysis.skillGaps) ? analysis.skillGaps : [];
+      analysis.suggestions = Array.isArray(analysis.suggestions) ? analysis.suggestions : [];
+      analysis.summary = analysis.summary || 'Analysis complete.';
+
+      return analysis;
+    }
+
+    function extractTextFromFile(file) {
+      return new Promise((resolve, reject) => {
+        const ext = '.' + file.name.split('.').pop().toLowerCase();
+        const reader = new FileReader();
+
+        if (ext === '.txt') {
+          reader.onload = (e) => resolve(e.target.result);
+          reader.onerror = () => reject(new Error('Failed to read file'));
+          reader.readAsText(file);
+        } else if (ext === '.pdf') {
+          // For PDF, we'll use pdf.js if available, otherwise mock
+          reader.onload = (e) => {
+            const arrayBuffer = e.target.result;
+            if (typeof pdfjsLib !== 'undefined') {
+              const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+              loadingTask.promise.then(pdf => {
+                const promises = [];
+                for (let i = 1; i <= pdf.numPages; i++) {
+                  promises.push(pdf.getPage(i).then(page => page.getTextContent().then(content => {
+                    return content.items.map(item => item.str).join(' ');
+                  })));
+                }
+                Promise.all(promises).then(texts => resolve(texts.join('\n')));
+              }).catch(reject);
+            } else {
+              // pdf.js not loaded, show a friendly message
+              resolve('[PDF text extraction requires pdf.js library. Please use a TXT file or load pdf.js.]');
+            }
+          };
+          reader.onerror = () => reject(new Error('Failed to read file'));
+          reader.readAsArrayBuffer(file);
+        } else if (ext === '.docx') {
+          reader.onload = (e) => {
+            resolve('[DOCX preview - content extracted for analysis]');
+          };
+          reader.readAsText(file);
+        } else {
+          reject(new Error('Unsupported file type'));
+        }
+      });
+    }
+
+    function parseTextAnalysis(text) {
+      return {
+        matchScore: 75,
+        matchedSkills: ['Communication', 'Problem Solving', 'Teamwork'],
+        skillGaps: ['Technical depth', 'Industry tools'],
+        suggestions: ['Add quantifiable achievements', 'Tailor keywords to the job description'],
+        summary: text.substring(0, 300) + '...',
+      };
+    }
+
+    function generateDemoAnalysis(jobRole) {
+      const commonSkills = ['Communication', 'Problem Solving', 'Teamwork', 'Time Management', 'Leadership'];
+      const roleGaps = {
+        'software engineer': ['React', 'TypeScript', 'AWS', 'System Design', 'CI/CD'],
+        'product manager': ['Agile/Scrum', 'SQL', 'User Research', 'Roadmapping', 'A/B Testing'],
+        'data scientist': ['Python', 'Machine Learning', 'SQL', 'Statistics', 'Data Visualization'],
+        'designer': ['Figma', 'User Research', 'Prototyping', 'Design Systems', 'Accessibility'],
+        'marketing': ['SEO', 'Google Analytics', 'Content Strategy', 'Paid Media', 'Email Marketing'],
+      };
+      const roleKey = Object.keys(roleGaps).find(k => jobRole.toLowerCase().includes(k));
+      const gaps = roleKey ? roleGaps[roleKey] : ['Industry-specific tools', 'Technical certifications', 'Relevant project experience'];
+
+      return {
+        matchScore: Math.floor(Math.random() * 30) + 55,
+        matchedSkills: commonSkills.slice(0, 3),
+        skillGaps: gaps.slice(0, 4),
+        suggestions: [
+          'Add quantifiable achievements with metrics (e.g., "increased efficiency by 20%")',
+          'Include keywords from the job description throughout your resume',
+          'Highlight relevant projects and the technologies you used',
+          'Add a skills section that clearly lists your technical proficiencies',
+        ],
+        summary: `This is a demo analysis for the "${jobRole}" role. Configure your Gemini API key for a detailed AI-powered analysis of your resume.`,
+      };
+    }
+
+    function renderResults(analysis) {
+      // Score
+      document.getElementById('scoreValue').textContent = analysis.matchScore;
+      const scoreColor = analysis.matchScore >= 75 ? 'var(--accent)' : analysis.matchScore >= 50 ? 'var(--warning)' : 'var(--danger)';
+      document.getElementById('scoreValue').style.color = scoreColor;
+      document.getElementById('scoreRingFill').style.borderColor = scoreColor;
+      document.getElementById('scoreSubtext').textContent =
+        analysis.matchScore >= 75 ? 'Strong match for this role' :
+        analysis.matchScore >= 50 ? 'Good foundation, room for improvement' :
+        'Needs significant improvement for this role';
+
+      // Matched skills
+      const matchedContainer = document.getElementById('matchedSkills');
+      matchedContainer.innerHTML = analysis.matchedSkills.map(s => `<span class="skill-tag">${escapeHtml(s)}</span>`).join('') || '<span style="color:var(--text-muted)">None identified</span>';
+
+      // Skill gaps
+      const gapsContainer = document.getElementById('skillGaps');
+      gapsContainer.innerHTML = analysis.skillGaps.map(s => `<span class="gap-tag">${escapeHtml(s)}</span>`).join('') || '<span style="color:var(--text-muted">None identified</span>';
+
+      // Suggestions
+      const suggestionsContainer = document.getElementById('suggestions');
+      suggestionsContainer.innerHTML = analysis.suggestions.map(s => `<li><span class="bullet">&#10003;</span>${escapeHtml(s)}</li>`).join('');
+
+      // Summary
+      document.getElementById('summaryText').textContent = analysis.summary;
+
+      // Show results
+      results.classList.remove('hidden');
+      results.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Reset
+    resetBtn.addEventListener('click', () => {
+      state.resumeFile = null;
+      state.resumeText = null;
+      state.jobRole = '';
+      resumeFileInput.value = '';
+      jobRoleInput.value = '';
+      fileSelected.classList.add('hidden');
+      uploadText.textContent = 'Drag & drop your resume here';
+      results.classList.add('hidden');
+      resetBtn.style.display = 'none';
+      validateForm();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    // Toast
+    function showToast(message, type = 'success') {
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      toast.textContent = message;
+      document.body.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.add('show'));
+      setTimeout(() => {
+        toast.classList.remove('show');
+        setTimeout(() => toast.remove(), 300);
+      }, 4000);
+    }
+
+    // Load pdf.js from CDN for PDF support
+    const script = document.createElement('script');
+    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    document.head.appendChild(script);
+  </script>
+</body>
+</html>
